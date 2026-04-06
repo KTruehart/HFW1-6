@@ -1,0 +1,351 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2487.7">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">import React, { useState, useEffect, useCallback, useRef } from 'react';</p>
+<p class="p1">import {<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>Volume2,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>Mic,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>MicOff,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>RotateCcw,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>CheckCircle2,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>XCircle,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>ChevronRight,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>BookOpen,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>Trophy,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>History,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>Settings,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ChevronDown,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ChevronUp,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>Sliders</p>
+<p class="p1">} from 'lucide-react';</p>
+<p class="p2"><br></p>
+<p class="p1">// Wilson High Frequency Words organized by Steps</p>
+<p class="p1">const WILSON_WORDS = {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>"Step 1": ["the", "a", "and", "is", "his", "of", "to", "was", "for", "as", "has", "with", "you", "he", "be", "we", "she", "me", "by", "my", "do", "one", "all", "are"],</p>
+<p class="p1"><span class="Apple-converted-space">  </span>"Step 2": ["from", "have", "said", "they", "were", "what", "where", "who", "which", "there", "their", "here", "when", "your", "into", "should", "could", "would", "other", "another"],</p>
+<p class="p1"><span class="Apple-converted-space">  </span>"Step 3": ["some", "come", "done", "does", "goes", "been", "only", "won", "son", "water", "word", "work", "world", "write", "right", "through", "walk", "talk"],</p>
+<p class="p1"><span class="Apple-converted-space">  </span>"Step 4": ["together", "against", "again", "thought", "bought", "brought", "fought", "caught", "taught", "father", "mother", "brother", "friend", "please", "very", "every"],</p>
+<p class="p1"><span class="Apple-converted-space">  </span>"Step 5": ["enough", "tough", "rough", "laugh", "picture", "measure", "treasure", "pleasure", "ocean", "sugar", "sure", "school", "answer", "listen"],</p>
+<p class="p1"><span class="Apple-converted-space">  </span>"Step 6": ["mountain", "fountain", "captain", "certain", "curtain", "science", "island", "sign", "design", "straight", "weight", "eight", "neighbor"]</p>
+<p class="p1">};</p>
+<p class="p2"><br></p>
+<p class="p1">const App = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>// App State</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [currentStep, setCurrentStep] = useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [words, setWords] = useState([]);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [currentIndex, setCurrentIndex] = useState(0);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [userInput, setUserInput] = useState('');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [feedback, setFeedback] = useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [score, setScore] = useState({ correct: 0, total: 0 });</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [isListening, setIsListening] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [sessionHistory, setSessionHistory] = useState([]);</p>
+<p class="p2"><span class="Apple-converted-space">  </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>// Voice Settings State</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [showSettings, setShowSettings] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [availableVoices, setAvailableVoices] = useState([]);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [selectedVoiceName, setSelectedVoiceName] = useState('');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [speechRate, setSpeechRate] = useState(0.7); // Default to slower speed</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>// Refs</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const recognitionRef = useRef(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const synth = window.speechSynthesis;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>// Load Voices</p>
+<p class="p1"><span class="Apple-converted-space">  </span>useEffect(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const loadVoices = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const voices = synth.getVoices();</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setAvailableVoices(voices);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>if (voices.length &gt; 0 &amp;&amp; !selectedVoiceName) {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>// Try to find a nice English voice as default</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const defaultVoice = voices.find(v =&gt; v.lang.includes('en-US')) || voices[0];</p>
+<p class="p1"><span class="Apple-converted-space">        </span>setSelectedVoiceName(defaultVoice.name);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>loadVoices();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (synth.onvoiceschanged !== undefined) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>synth.onvoiceschanged = loadVoices;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}, []);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>// Initialize Speech Recognition</p>
+<p class="p1"><span class="Apple-converted-space">  </span>useEffect(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (SpeechRecognition) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>recognitionRef.current = new SpeechRecognition();</p>
+<p class="p1"><span class="Apple-converted-space">      </span>recognitionRef.current.lang = 'en-US';</p>
+<p class="p1"><span class="Apple-converted-space">      </span>recognitionRef.current.onresult = (e) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const transcript = e.results[0][0].transcript.toLowerCase().replace(/[^a-z]/g, '');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>setUserInput(transcript);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>checkAnswer(transcript);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>setIsListening(false);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>};</p>
+<p class="p1"><span class="Apple-converted-space">      </span>recognitionRef.current.onend = () =&gt; setIsListening(false);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}, [currentIndex]);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const speakWord = useCallback((text) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (synth.speaking) synth.cancel();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const utter = new SpeechSynthesisUtterance(text);</p>
+<p class="p2"><span class="Apple-converted-space">    </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>// Apply Settings</p>
+<p class="p1"><span class="Apple-converted-space">    </span>utter.rate = speechRate;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const voice = availableVoices.find(v =&gt; v.name === selectedVoiceName);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (voice) utter.voice = voice;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>synth.speak(utter);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}, [speechRate, selectedVoiceName, availableVoices]);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const selectStep = (step) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setCurrentStep(step);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const shuffled = [...WILSON_WORDS[step]].sort(() =&gt; Math.random() - 0.5);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setWords(shuffled);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setCurrentIndex(0);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setScore({ correct: 0, total: 0 });</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setFeedback(null);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setUserInput('');</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setTimeout(() =&gt; speakWord(shuffled[0]), 500);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const checkAnswer = (input = userInput) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const target = words[currentIndex].toLowerCase();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const cleanedInput = input.trim().toLowerCase();</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (cleanedInput === target) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setFeedback({ status: 'correct', message: 'Great job!' });</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setScore(prev =&gt; ({ ...prev, correct: prev.correct + 1, total: prev.total + 1 }));</p>
+<p class="p1"><span class="Apple-converted-space">    </span>} else {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setFeedback({<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>status: 'incorrect',<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>message: `Not quite. The correct spelling is: ${target.toUpperCase()}.`<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">      </span>});</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setScore(prev =&gt; ({ ...prev, total: prev.total + 1 }));</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>setSessionHistory(prev =&gt; [{</p>
+<p class="p1"><span class="Apple-converted-space">      </span>word: target,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>input: cleanedInput,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>correct: cleanedInput === target,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>timestamp: new Date().toLocaleTimeString()</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}, ...prev]);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const nextWord = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (currentIndex &lt; words.length - 1) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setCurrentIndex(prev =&gt; prev + 1);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setUserInput('');</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setFeedback(null);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>speakWord(words[currentIndex + 1]);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>} else {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setFeedback({ status: 'complete', message: "You've finished this step!" });</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const startListening = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (recognitionRef.current) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setIsListening(true);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>recognitionRef.current.start();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const resetSession = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setCurrentStep(null);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setWords([]);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setSessionHistory([]);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>if (!currentStep) {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>return (</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div className="min-h-screen bg-slate-50 p-6 flex flex-col items-center"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;header className="text-center mb-10 mt-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;h1 className="text-4xl font-bold text-slate-800 flex items-center justify-center gap-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;BookOpen className="text-blue-600 w-10 h-10" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>Wilson HFW Master</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/h1&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;p className="text-slate-500 mt-2 font-medium"&gt;Practice spelling high frequency words&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/header&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 w-full max-w-4xl"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>{Object.keys(WILSON_WORDS).map(step =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button</p>
+<p class="p1"><span class="Apple-converted-space">              </span>key={step}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>onClick={() =&gt; selectStep(step)}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 hover:border-blue-400 hover:shadow-md transition-all group text-left"</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;h3 className="text-xl font-bold text-slate-800 group-hover:text-blue-600"&gt;{step}&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;p className="text-sm text-slate-500 mt-1"&gt;{WILSON_WORDS[step].length} words&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="mt-4 flex items-center text-blue-600 font-medium"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>Start Practicing &lt;ChevronRight className="w-4 h-4 ml-1" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const currentWord = words[currentIndex];</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const isFinished = feedback?.status === 'complete';</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>return (</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div className="min-h-screen bg-slate-50 p-4 md:p-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div className="max-w-3xl mx-auto"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="flex justify-between items-center mb-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button onClick={resetSession} className="flex items-center text-slate-600 hover:text-slate-800 font-medium bg-white px-4 py-2 rounded-xl shadow-sm border"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;RotateCcw className="w-4 h-4 mr-2" /&gt; Exit</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="flex gap-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">              </span>onClick={() =&gt; setShowSettings(!showSettings)}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>className={`p-2 rounded-xl border transition-all ${showSettings ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'}`}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;Settings className="w-5 h-5" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="bg-white px-4 py-2 rounded-full shadow-sm border text-sm font-bold text-blue-700"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{currentStep} — {currentIndex + 1} / {words.length}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>{/* Voice Settings Panel */}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{showSettings &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="bg-white rounded-2xl shadow-md border border-blue-100 p-6 mb-6 animate-in slide-in-from-top-2 duration-200"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="flex items-center gap-2 mb-4 text-blue-800 font-bold"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;Sliders className="w-4 h-4" /&gt; Voice Settings</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="grid grid-cols-1 md:grid-cols-2 gap-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;label className="block text-sm font-bold text-slate-500 uppercase mb-2"&gt;Reading Speed: {Math.round(speechRate * 100)}%&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;input<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                  </span>type="range"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                  </span>min="0.2"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                  </span>max="1.5"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                  </span>step="0.1"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                  </span>value={speechRate}<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                  </span>onChange={(e) =&gt; setSpeechRate(parseFloat(e.target.value))}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"</p>
+<p class="p1"><span class="Apple-converted-space">                </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="flex justify-between mt-1 text-xs text-slate-400"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;span&gt;Slow&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;span&gt;Fast&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;label className="block text-sm font-bold text-slate-500 uppercase mb-2"&gt;Select Voice&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;select<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                  </span>value={selectedVoiceName}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>onChange={(e) =&gt; setSelectedVoiceName(e.target.value)}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-400"</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>{availableVoices.map(voice =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;option key={voice.name} value={voice.name}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>{voice.name} ({voice.lang})</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/option&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/select&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>)}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="bg-white rounded-3xl shadow-xl p-6 md:p-10 mb-8 text-center border border-slate-100 relative overflow-hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>{!isFinished ? (</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="mb-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                  </span>onClick={() =&gt; speakWord(currentWord)}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>className="w-24 h-24 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center hover:bg-blue-100 transition-all mx-auto mb-4 shadow-sm hover:scale-105 active:scale-95"</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;Volume2 className="w-12 h-12" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;h2 className="text-lg text-slate-400 font-bold tracking-widest uppercase italic"&gt;Click to hear word&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">              </span>{!feedback ? (</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="space-y-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;input</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>type="text"</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>value={userInput}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>onChange={(e) =&gt; setUserInput(e.target.value)}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>onKeyPress={(e) =&gt; e.key === 'Enter' &amp;&amp; checkAnswer()}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>placeholder="..."</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>className="w-full text-5xl font-black text-center border-b-4 border-slate-100 focus:border-blue-400 outline-none pb-2 transition-all uppercase tracking-[0.2em] text-slate-700"</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>autoFocus</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>/&gt;</p>
+<p class="p2"><span class="Apple-converted-space">                  </span></p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div className="flex flex-wrap gap-3 justify-center"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;button onClick={() =&gt; checkAnswer()} className="bg-blue-600 text-white px-10 py-4 rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-lg text-lg"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>Check Spelling</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;button onClick={startListening} disabled={isListening} className={`p-4 rounded-xl border-2 transition-all ${isListening ? 'bg-red-50 border-red-200 text-red-600 animate-pulse shadow-inner' : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-blue-300'}`}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>{isListening ? &lt;MicOff className="w-7 h-7" /&gt; : &lt;Mic className="w-7 h-7" /&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>) : (</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className={`p-8 rounded-2xl animate-in fade-in zoom-in duration-300 ${</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>feedback.status === 'correct' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}`}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div className="flex items-center justify-center mb-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{feedback.status === 'correct' ? &lt;CheckCircle2 className="w-20 h-20 text-green-500" /&gt; : &lt;XCircle className="w-20 h-20 text-red-500" /&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;p className="text-3xl font-black mb-4 tracking-tight uppercase"&gt;{feedback.message}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;button onClick={nextWord} className="bg-white border-2 px-10 py-3 rounded-2xl font-black text-xl hover:shadow-xl transition-all inline-flex items-center"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>NEXT WORD &lt;ChevronRight className="ml-2 w-7 h-7" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>) : (</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="py-10"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;Trophy className="w-24 h-24 text-yellow-400 mx-auto mb-6 animate-bounce" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;h2 className="text-4xl font-black text-slate-800 mb-2"&gt;Step Complete!&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;p className="text-xl text-slate-600 mb-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>You spelled {score.correct} out of {score.total} words correctly.</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;button onClick={resetSession} className="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-xl hover:bg-blue-700 shadow-xl transition-transform hover:scale-105"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>Practice More</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>{/* History Log */}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{sessionHistory.length &gt; 0 &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;History className="w-5 h-5 text-slate-400" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>Recent Practice</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="grid grid-cols-1 gap-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{sessionHistory.slice(0, 10).map((entry, idx) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div key={idx} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;span className="font-bold text-slate-800 uppercase tracking-widest"&gt;{entry.word}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div className="flex items-center gap-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{!entry.correct &amp;&amp; &lt;span className="text-xs font-bold text-red-400 line-through uppercase"&gt;{entry.input}&lt;/span&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{entry.correct ? &lt;CheckCircle2 className="w-5 h-5 text-green-500" /&gt; : &lt;XCircle className="w-5 h-5 text-red-500" /&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>);</p>
+<p class="p1">};</p>
+<p class="p2"><br></p>
+<p class="p1">export default App;</p>
+</body>
+</html>
